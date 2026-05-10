@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>CZ电竞 | 专业陪玩与线上竞技工作室</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* 粒子画布 */
+    #particleCanvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* 鼠标光晕 */
+    .glow-cursor {
+      position: fixed;
+      width: 350px; height: 350px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,242,254,0.15) 0%, rgba(240,147,251,0.08) 50%, transparent 70%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      display: none;
+    }
+
+    /* 内容层 */
+    .container {
+      position: relative; z-index: 2;
+      max-width: 1200px; margin: 0 auto; padding: 20px;
+    }
+
+    .service-btn {
+      position: fixed; top: 20px; left: 20px;
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255,255,255,0.1); backdrop-filter: blur(15px);
+      border: 1px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; cursor: pointer; color: #4facfe;
+      z-index: 10; transition: all 0.3s ease;
+    }
+    .service-btn:hover {
+      background: rgba(79,172,254,0.3); border-color: #4facfe;
+      box-shadow: 0 0 20px rgba(79,172,254,0.4); transform: scale(1.1);
+    }
+
+    .help-btn {
+      position: fixed; top: 20px; right: 20px;
+      padding: 10px 20px; border-radius: 30px;
+      background: rgba(255,255,255,0.1); backdrop-filter: blur(15px);
+      border: 1px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; gap: 8px;
+      font-size: 1rem; cursor: pointer; color: #f9f871;
+      z-index: 10; transition: all 0.3s ease;
+    }
+    .help-btn:hover {
+      background: rgba(249,248,113,0.2); border-color: #f9f871;
+      box-shadow: 0 0 20px rgba(249,248,113,0.4); transform: translateY(-2px);
+    }
+
+    .hero {
+      height: 100vh; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; text-align: center;
+      position: relative; z-index: 3;
+    }
+    .logo-text {
+      font-size: clamp(4rem, 13vw, 7.5rem); font-weight: 900; letter-spacing: 8px;
+      background: linear-gradient(135deg, #00f2fe, #4facfe, #f093fb);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+                 textureShine 3s ease-in-out 0.8s infinite;
+      text-align: center; line-height: 1.2;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes textureShine {
+      0%, 100% { background-position: 0% 50%; filter: drop-shadow(0 0 10px rgba(0,242,254,0.5)); }
+      25% { background-position: 100% 50%; filter: drop-shadow(0 0 20px rgba(240,147,251,0.8)); }
+      50% { background-position: 100% 50%; filter: drop-shadow(0 0 15px rgba(79,172,254,0.6)); }
+      75% { background-position: 0% 50%; filter: drop-shadow(0 0 25px rgba(0,242,254,0.9)); }
+    }
+    .subtitle {
+      font-size: 1.4rem; color: #aaa; letter-spacing: 4px;
+      margin-top: 20px; animation: fadeInUp 1.5s ease;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section { margin-top: 80px; }
+    .section-title {
+      font-size: 2.8rem; font-weight: 700; margin-bottom: 50px; text-align: center;
+      background: linear-gradient(to right, #a18cd1, #fbc2eb);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px; justify-content: center;
+    }
+    .card {
+      background: rgba(255,255,255,0.03); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 28px;
+      padding: 35px 25px; position: relative; overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1); cursor: default;
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 20% 20%, rgba(79,172,254,0.15), transparent 50%);
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .card:hover::before { opacity: 1; }
+    .card:hover {
+      transform: translateY(-10px) scale(1.02); border-color: #4facfe;
+      box-shadow: 0 30px 45px rgba(0,242,254,0.3), 0 0 30px rgba(240,147,251,0.2);
+    }
+    .card h3 {
+      font-size: 2.2rem; font-weight: 800; margin-bottom: 15px;
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; position: relative; z-index: 1;
+    }
+    .card p {
+      color: #ddd; line-height: 1.8; font-size: 1.1rem;
+      position: relative; z-index: 1;
+    }
+    .highlight { color: #f9f871; font-weight: bold; }
+
+    .join-btn-container { text-align: center; margin: 80px 0 60px; }
+    .join-btn {
+      display: inline-block; padding: 18px 50px;
+      background: linear-gradient(135deg, #fa709a, #fee140);
+      border: none; border-radius: 50px; font-size: 1.8rem;
+      font-weight: 700; color: #1a1a1a; text-decoration: none;
+      letter-spacing: 3px; box-shadow: 0 10px 30px rgba(250,112,154,0.5);
+      transition: all 0.4s ease; position: relative; overflow: hidden;
+    }
+    .join-btn::before {
+      content: ''; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      transition: left 0.6s ease;
+    }
+    .join-btn:hover::before { left: 100%; }
+    .join-btn:hover {
+      transform: translateY(-5px) scale(1.05);
+      box-shadow: 0 20px 40px rgba(250,112,154,0.7);
+    }
+
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%; background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(10px); z-index: 100;
+      justify-content: center; align-items: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-content {
+      background: rgba(20,20,30,0.9); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 30px; padding: 40px; text-align: center;
+      position: relative; max-width: 400px; width: 90%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5); animation: modalPop 0.4s ease;
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-close {
+      position: absolute; top: 15px; right: 20px;
+      font-size: 1.5rem; color: #aaa; cursor: pointer;
+    }
+    .modal-close:hover { color: white; }
+    .modal-content h3 {
+      font-size: 1.8rem; margin-bottom: 20px;
+      background: linear-gradient(to right, #f9f871, #fa709a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .wechat-info {
+      font-size: 1.3rem; color: #ddd; background: rgba(255,255,255,0.1);
+      padding: 15px; border-radius: 16px; margin: 20px 0;
+    }
+    .wechat-info span { color: #4facfe; font-weight: bold; font-size: 1.4rem; }
+
+    @media (max-width: 768px) {
+      .container { padding: 15px; }
+      .cards { grid-template-columns: 1fr; gap: 20px; }
+      .section-title { font-size: 2rem; }
+      .card h3 { font-size: 1.8rem; }
+      .hero { height: 90vh; }
+      .logo-text { font-size: clamp(3rem, 15vw, 5rem); }
+      .join-btn { font-size: 1.4rem; padding: 14px 35px; }
+      .glow-cursor { width: 200px; height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+  <div class="glow-cursor" id="glowCursor"></div>
+
+  <div class="service-btn" id="serviceBtn" title="联系客服">💬</div>
+  <div class="help-btn" id="helpBtn"><span>❓</span> 帮助中心</div>
+
+  <div class="modal-overlay" id="serviceModal">
+    <div class="modal-content">
+      <span class="modal-close" id="closeServiceModal">&times;</span>
+      <h3>💬 客服联系</h3>
+      <div class="wechat-info">唯一店长微信<br><span>zlx01283388</span></div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="helpModal">
+    <div class="modal-content">
+      <span class="modal-close" id="closeHelpModal">&times;</span>
+      <h3>🛠️ 帮助中心</h3>
+      <div class="wechat-info">有事请添加店长微信<br><span>zlx01283388</span></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="hero">
+      <h1 class="logo-text">CZ 电竞俱乐部</h1>
+      <p class="subtitle">线上 · 线下｜专业陪玩接单平台｜海南海口龙华林轩传媒工作室</p>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">🏢 关于我们</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>正规资质</h3>
+          <p>营业执照：<span class="highlight">海南海口龙华林轩传媒工作室</span><br>注册商标 · 专业认证<br>线上线下双线运营</p>
+        </div>
+        <div class="card">
+          <h3>五年深耕</h3>
+          <p>自2020年成立至今，已积累 <span class="highlight">5万+ 陪玩</span><br>覆盖手游、端游、语聊全品类<br>平台月活跃用户超50万</p>
+        </div>
+        <div class="card">
+          <h3>交易额惊人</h3>
+          <p>月均流水 <span class="highlight">80万 - 150万元</span><br>稳定派单，结算准时<br>陪玩收入有保障</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">⚡ 平台优势</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>智能派单</h3>
+          <p>根据游戏类型 / 性别 / 段位精准匹配，老板一键下单，陪玩实时抢单。</p>
+        </div>
+        <div class="card">
+          <h3>安全收款</h3>
+          <p>多渠道收款码 + 管理员审核，保障每一笔交易可追溯，提现快速到账。</p>
+        </div>
+        <div class="card">
+          <h3>24h 客服</h3>
+          <p>线下客服团队常驻，处理纠纷与咨询，让陪玩专心接单，老板放心消费。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">🤝 诚邀合作</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>线下客服招聘</h3>
+          <p>工作地点：海口市龙华区<br>底薪+提成，要求沟通能力强，熟悉电竞圈子优先。</p>
+        </div>
+        <div class="card">
+          <h3>合伙人计划</h3>
+          <p>有资源、有团队的伙伴，欢迎加入我们共同运营，共享平台红利。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="join-btn-container">
+      <a href="https://你的入职系统地址.com/apply_recruit" target="_blank" class="join-btn">🚀 立即入职</a>
+      <p style="margin-top:20px; color:#aaa;">点击跳转至在线入职系统，填写资料即可申请成为CZ陪玩</p>
+    </div>
+
+    <div style="text-align:center; margin-top:60px; padding:30px 0; border-top:1px solid rgba(255,255,255,0.1); color:#666;">
+      © 2025 海南海口龙华林轩传媒工作室 | CZ电竞 版权所有
+    </div>
+  </div>
+
+  <script>
+    // ===== 粒子背景 =====
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let w, h, particles = [];
+    function initParticles() {
+      particles = [];
+      for (let i = 0; i < 120; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2.5 + 0.5,
+          speedX: (Math.random() - 0.5) * 0.5,
+          speedY: (Math.random() - 0.5) * 0.5,
+          opacity: Math.random() * 0.6 + 0.2,
+          pulse: Math.random() * 0.02,
+          growing: true
+        });
+      }
+    }
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w;
+      canvas.height = h;
+      initParticles();
+    }
+    function drawParticles() {
+      ctx.clearRect(0, 0, w, h);
+      for (let p of particles) {
+        p.x += p.speedX; p.y += p.speedY;
+        if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+        if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+        p.growing ? p.opacity += p.pulse : p.opacity -= p.pulse;
+        if (p.opacity >= 0.8) p.growing = false;
+        if (p.opacity <= 0.2) p.growing = true;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(100, 200, 255, ${p.opacity})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(drawParticles);
+    }
+    resize();
+    drawParticles();
+    window.addEventListener('resize', resize);
+
+    // ===== 鼠标光晕跟随 =====
+    const glow = document.getElementById('glowCursor');
+    document.addEventListener('mousemove', (e) => {
+      glow.style.display = 'block';
+      glow.style.left = e.clientX + 'px';
+      glow.style.top = e.clientY + 'px';
+    });
+    document.addEventListener('mouseleave', () => {
+      glow.style.display = 'none';
+    });
+
+    // ===== 弹窗逻辑 =====
+    const serviceModal = document.getElementById('serviceModal');
+    const helpModal = document.getElementById('helpModal');
+    document.getElementById('serviceBtn').onclick = () => serviceModal.classList.add('active');
+    document.getElementById('helpBtn').onclick = () => helpModal.classList.add('active');
+    document.getElementById('closeServiceModal').onclick = () => serviceModal.classList.remove('active');
+    document.getElementById('closeHelpModal').onclick = () => helpModal.classList.remove('active');
+    window.addEventListener('click', (e) => {
+      if (e.target === serviceModal) serviceModal.classList.remove('active');
+      if (e.target === helpModal) helpModal.classList.remove('active');
+    });
+  </script>
+</body>
+</html>
